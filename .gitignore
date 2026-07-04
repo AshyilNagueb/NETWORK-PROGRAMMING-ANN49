@@ -1,0 +1,23 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Local Virtual Environments
+.venv/
+venv/
+ENV/
+
+# Temporary and local configurations
+.DS_Store
+Thumbs.db
+
+# Ansible transient files and backups
+backups/*
+*.retry
+
+# Credentials and private keys (Safety block)
+.vault_pass
+*.pem
+*.key
+secret*.yml

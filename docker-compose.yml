@@ -1,0 +1,15 @@
+version: '3.8'
+
+services:
+  ansible-control:
+    build:
+      context:.
+      dockerfile: docker/Dockerfile
+    container_name: ansible-control-node
+    restart: always
+    volumes:
+      -.:/workspace:rw
+    network_mode: host
+    environment:
+      - ANSIBLE_HOST_KEY_CHECKING=False
+      - ANSIBLE_FORCE_COLOR=True
