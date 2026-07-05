@@ -1,0 +1,59 @@
+---
+- name: "SECR3253 Network Routing Playbook"
+  hosts: cisco_routers
+  gather_facts: false
+
+  vars:
+    # Physical Interface definitions (descriptions and administrative states)
+    physical_interfaces:
+      - name: "GigabitEthernet1"
+        description: "Primary Host Access Network Gateway"
+        enabled: true
+      - name: "GigabitEthernet2"
+        description: "Static Transport Path Interconnect link"
+        enabled: true
+
+    # Layer 3 parameters (IPv4 address assignments)
+    l3_interfaces:
+      - name: "GigabitEthernet1"
+        ipv4:
+          - address: "172.16.100.1/24"
+      - name: "GigabitEthernet2"
+        ipv4:
+          - address: "198.51.100.2/30"
+
+    # Forwarding parameters (Static routes)
+    static_paths:
+      - network_prefix: "10.0.0.0/8"
+        next_hop_ip: "198.51.100.1"
+
+  tasks:
+    # Task 1: Configure Physical Interface Properties (Descriptions and States)
+    - name: Configure Physical Interface States and Descriptions
+      cisco.ios.ios_interfaces:
+        config: "{{ physical_interfaces }}"
+        state: "merged"
+
+    # Task 2: Configure L3 IPv4 Address allocations
+    - name: Configure IPv4 Addressing on Physical Interfaces
+      cisco.ios.ios_l3_interfaces:
+        config: "{{ l3_interfaces }}"
+        state: "merged"
+
+    # Task 3: Configure Gateway Static Routes
+    - name: Configure Gateway Static Routes
+      cisco.ios.ios_static_routes:
+        config:
+          - address_families:
+              - afi: "ipv4"
+                routes:
+                  - dest: "{{ item.network_prefix }}"
+                    next_hops:
+                      - forward_router_address: "{{ item.next_hop_ip }}"
+        state: "merged"
+      loop: "{{ static_paths }}"
+
+    # Task 4: Commit changes to persistent NVRAM memory
+    - name: Commit Running Configuration to NVRAM Startup Configuration
+      cisco.ios.ios_config:
+        save_when: "modified"
