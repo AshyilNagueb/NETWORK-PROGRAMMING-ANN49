@@ -1,0 +1,71 @@
+---
+- name: "SECR3253 Base Configuration Playbook"
+  hosts: cisco_routers
+  gather_facts: false
+  
+  vars:
+    # 5 Group Member Accounts (AAA Local Users)
+    local_credentials:
+      - username: "iman"
+        privilege: 15
+        password: "ImanSecretPassword"
+      - username: "izzul"
+        privilege: 15
+        password: "IzzulSecretPassword"
+      - username: "amin"
+        privilege: 15
+        password: "AminSecretPassword"
+      - username: "syahmi"
+        privilege: 15
+        password: "SyahmiSecretPassword"
+      - username: "ashyil"
+        privilege: 15
+        password: "AshyilSecretPassword"
+
+    # Multi-line Legal Banner Text
+    banner_legal_text: |
+      =================================================================
+      * UTM SECR3253 Group Assignment - Network Programming Control   *
+      * This device has been configured programmatically via Ansible.*
+      * Unauthorized operational interventions are strictly monitored.*
+      =================================================================
+
+  tasks:
+    # Task 1: Information Gathering and Fact Extraction
+    - name: Retrieve Operational Device Fact Metadata
+      cisco.ios.ios_facts:
+        gather_subset:
+          - "all"
+      register: active_facts
+
+    # Task 2: Display facts to the terminal
+    - name: Display Collected Device Parameters
+      ansible.builtin.debug:
+        msg: >
+          Host: {{ active_facts.ansible_facts.ansible_net_hostname }}
+          Model: {{ active_facts.ansible_facts.ansible_net_model }}
+          Active Software: {{ active_facts.ansible_facts.ansible_net_image }}
+          Serial Identity: {{ active_facts.ansible_facts.ansible_net_serialnum }}
+
+    # Task 3: Local User Creation
+    - name: Configure Local User Accounts
+      cisco.ios.ios_user:
+        name: "{{ item.username }}"
+        privilege: "{{ item.privilege }}"
+        configured_password: "{{ item.password }}"
+        state: "present"
+      loop: "{{ local_credentials }}"
+
+    # Task 4: Configure Login Warning Banner
+    - name: Configure Multiline Warning Login Banner
+      cisco.ios.ios_banner:
+        banner: "login"
+        text: "{{ banner_legal_text }}"
+        state: "present"
+
+    # Task 5: Configure MOTD Banner
+    - name: Configure Operational MOTD Banner
+      cisco.ios.ios_banner:
+        banner: "motd"
+        text: "System under automated management cycle."
+        state: "present"
